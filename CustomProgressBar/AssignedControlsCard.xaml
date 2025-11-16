@@ -1,0 +1,130 @@
+﻿<UserControl x:Class="CustomProgressBar.AssignedControlsCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:CustomProgressBar"
+             mc:Ignorable="d" 
+            d:DesignHeight="150" d:DesignWidth="350">
+
+    <UserControl.Resources>
+        <!-- CONVERTER FIX: Define the converter statically in XAML resources -->
+        <local:PercentageToGridLengthConverter x:Key="PercentageToGridLengthConverter"/>
+
+        <!-- Define Colors and Brushes -->
+        <Color x:Key="AssignedColor">#3B60E4</Color>
+        <Color x:Key="UnassignedColor">#E0E9FF</Color>
+        <Color x:Key="TextColor">#2D3748</Color>
+
+        <SolidColorBrush x:Key="AssignedBrush" Color="{StaticResource AssignedColor}"/>
+        <SolidColorBrush x:Key="UnassignedBrush" Color="{StaticResource UnassignedColor}"/>
+        <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
+
+        <!-- Visual Brush for the striped background (Unassigned section) -->
+        <VisualBrush x:Key="StripedBrush" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,10,10">
+            <VisualBrush.Visual>
+                <Grid Width="10" Height="10">
+                    <Path Data="M 0 10 L 10 0 Z" Stroke="{StaticResource UnassignedBrush}" StrokeThickness="1" />
+                </Grid>
+            </VisualBrush.Visual>
+        </VisualBrush>
+    </UserControl.Resources>
+
+    <Border BorderThickness="1" CornerRadius="8" Padding="15" 
+            BorderBrush="#E2E8F0" Background="White">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Row 0: Title and Legend -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="{Binding Path=ProgressPercentage, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}, StringFormat={}{0}% Controls Assigned}" 
+                           FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+
+                <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
+                    <!-- Assigned Legend -->
+                    <Border Width="8" Height="8" Margin="0,0,5,0" Background="{StaticResource AssignedBrush}" CornerRadius="2"/>
+                    <TextBlock Text="Assigned" FontSize="11" Foreground="{StaticResource TextBrush}" Margin="0,0,10,0"/>
+
+                    <!-- Unassigned Legend -->
+                    <Border Width="8" Height="8" Margin="0,0,5,0" Background="{StaticResource StripedBrush}" CornerRadius="2"/>
+                    <TextBlock Text="Unassigned" FontSize="11" Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Row 1: Progress Bar Container -->
+            <!-- Uses a direct DataTrigger to collapse when 100% is reached -->
+            <Border Grid.Row="1" x:Name="ProgressContainer" Height="20" CornerRadius="4" Background="{StaticResource StripedBrush}" Margin="0,0,0,10">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}">
+                        <!-- Default Visibility is Visible -->
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <!-- Trigger to collapse the progress bar container when 100% is reached -->
+                            <DataTrigger Binding="{Binding Path=ProgressPercentage, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}}" Value="100">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <!-- Assigned Section: Binds to AssignedPercentage (e.g., 22.0*) -->
+                        <ColumnDefinition Width="{Binding Path=AssignedPercentage, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}, Converter={StaticResource PercentageToGridLengthConverter}}"/>
+                        <!-- Unassigned Section: Binds to UnassignedPercentage (e.g., 78.0*) -->
+                        <ColumnDefinition Width="{Binding Path=UnassignedPercentage, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}, Converter={StaticResource PercentageToGridLengthConverter}}"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Solid Blue Assigned Bar (Covers only the first column) -->
+                    <Border Grid.Column="0" Background="{StaticResource AssignedBrush}" CornerRadius="4"/>
+                </Grid>
+            </Border>
+
+            <!-- Row 2: Counts (Assigned | Unassigned) -->
+            <Grid Grid.Row="2" Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" HorizontalAlignment="Left" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextBrush}">
+                    <Run Text="{Binding Path=AssignedControls, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}}"/>
+                    <Run Text="Assigned"/>
+                </TextBlock>
+
+                <!-- FIX APPLIED HERE: Explicitly setting Mode=OneWay for the read-only property -->
+                <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextBrush}">
+                    <Run Text="{Binding Path=UnassignedControls, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}, Mode=OneWay}"/>
+                    <Run Text="Unassigned"/>
+                </TextBlock>
+            </Grid>
+
+            <!-- Completion Overlay -->
+            <!-- Uses a direct DataTrigger to make it visible when 100% is reached -->
+            <Border x:Name="CompletionOverlay" Grid.Row="1" Grid.RowSpan="2" CornerRadius="4" Background="{StaticResource AssignedBrush}"
+                    Visibility="Collapsed" Height="Auto">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}">
+                        <!-- Default Visibility is Collapsed, as set on the Border itself -->
+                        <Style.Triggers>
+                            <!-- Trigger to show the overlay when 100% is reached -->
+                            <DataTrigger Binding="{Binding Path=ProgressPercentage, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}}" Value="100">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                    <!-- Placeholder for the success icon (You can replace this with a proper icon font or Path) -->
+                    <TextBlock Text="✨" FontSize="30" Margin="0,0,0,5" Foreground="White" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding Path=TotalControls, RelativeSource={RelativeSource AncestorType={x:Type local:AssignedControlsCard}}, StringFormat={}All {0} controls have been assigned}" 
+                               Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>
